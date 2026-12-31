@@ -1,0 +1,12 @@
+title = "Secure CI/CD Pipeline Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore local virtualenvs and tool caches only; source, configs, and git history remain strictly enforced."
+paths = [
+  '''^\.venv/''',
+  '''^\.pytest_cache/''',
+  '''^\.terraform/''',
+]

@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars locally; never commit real environment-specific secrets.
+aws_region            = "us-east-1"
+project_name          = "secure-cicd"
+environment           = "prod"
+github_repository     = "NIBRAS19/secure-ci-cd-pipeline"
+deploy_branch         = "main"
+vpc_cidr              = "10.30.0.0/16"
+az_count              = 2
+allowed_ingress_cidrs = ["203.0.113.0/24"]
+acm_certificate_arn   = "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+enable_flow_logs      = true
+log_retention_days    = 365
+desired_count         = 2

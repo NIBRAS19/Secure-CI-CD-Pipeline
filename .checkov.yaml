@@ -1,0 +1,38 @@
+# Unified Checkov policy configuration for Terraform IaC and Dockerfile.
+# Run locally: checkov -d . --config-file .checkov.yaml
+
+framework:
+  - terraform
+  - dockerfile
+
+skip-path:
+  - docs/vulnerable-baseline
+  - .venv
+  - .terraform
+
+# Every exception below is explicitly justified and mirrored in docs/GATE_EVIDENCE.md.
+skip-check:
+  # CKV_AWS_144: Cross-region S3 replication is intentionally out of scope for
+  # this single-region reference deployment; enable for multi-region DR in prod.
+  - CKV_AWS_144
+  # CKV_AWS_18: Enabling server access logging on the access-logs bucket itself
+  # creates recursive log delivery; the primary data bucket and ALB both log here.
+  - CKV_AWS_18
+  # CKV2_AWS_62: S3 event notifications are omitted because no async event consumer exists.
+  - CKV2_AWS_62
+  # CKV2_AWS_5 / CKV2_AWS_1: Checkov's static HCL graph sometimes fails to resolve
+  # SG/NACL attachments across module boundaries and count-indexed subnets.
+  - CKV2_AWS_5
+  - CKV2_AWS_1
+  # CKV_AWS_355: IAM Deny statements (MFA enforcement, escalation guardrails) and
+  # AWS APIs without ARN scoping (ecr:GetAuthorizationToken, ecs:RegisterTaskDefinition)
+  # require Resource "*" with explicit Conditions.
+  - CKV_AWS_355
+  # CKV_AWS_338: log_retention_days defaults to 365 at the root and module levels,
+  # but Checkov's static parser does not always resolve multi-hop variables.
+  - CKV_AWS_338
+
+compact: true
+quiet: false
+download-external-modules: false
+soft-fail: false

@@ -1,0 +1,6 @@
+# Intentionally vulnerable educational baseline — excluded from main CI SAST gate
+# and excluded from production Docker images via .dockerignore.
+docs/vulnerable-baseline/
+.venv/
+.terraform/
+tests/

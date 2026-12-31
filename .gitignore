@@ -1,0 +1,44 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local runtime state & secrets (never commit real .env or local DBs)
+.env
+.env.*
+!app/.env.example
+data/
+exports/
+*.db
+*.sqlite
+*.sqlite3
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+!infra/terraform/examples/prod/terraform.tfvars.example
+crash.log
+override.tf
+override.tf.json
+
+# CI scan outputs & artifacts
+*.sarif
+semgrep-errors.json
+sbom-cyclonedx.json
+report_html.html
+image.tar
+zap_out.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

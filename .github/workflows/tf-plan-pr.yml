@@ -1,0 +1,92 @@
+name: Terraform PR Review (Format, Validate, Checkov, OPA)
+
+# Runs static IaC & Policy-as-Code verification on pull requests without
+# requiring live AWS credentials (prevents credential exposure on untrusted PRs).
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "infra/terraform/**"
+      - "policies/opa/**"
+      - ".checkov.yaml"
+      - ".tflint.hcl"
+      - ".github/workflows/tf-plan-pr.yml"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  terraform-static-review:
+    name: Terraform Validate & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.0"
+
+      - name: Terraform fmt check
+        working-directory: infra/terraform
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init & validate (root + prod example)
+        run: |
+          terraform -chdir=infra/terraform init -backend=false
+          terraform -chdir=infra/terraform validate
+          terraform -chdir=infra/terraform/examples/prod init -backend=false
+          terraform -chdir=infra/terraform/examples/prod validate
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: Run TFLint
+        working-directory: infra/terraform
+        run: |
+          tflint --init --config "$GITHUB_WORKSPACE/.tflint.hcl"
+          tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl"
+
+  policy-as-code:
+    name: Checkov & OPA Conftest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          config_file: .checkov.yaml
+          output_format: cli,sarif
+          output_file_path: console,checkov-results.sarif
+          soft_fail: false
+
+      - name: Upload Checkov SARIF
+        if: always() && github.event.pull_request.head.repo.fork != true && hashFiles('checkov-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: checkov-results.sarif
+          category: checkov-tf-pr
+
+      - name: Setup OPA Conftest
+        run: |
+          curl -sSfL https://github.com/open-policy-agent/conftest/releases/download/v0.55.0/conftest_0.55.0_Linux_x86_64.tar.gz -o conftest.tar.gz
+          tar xzf conftest.tar.gz
+          sudo mv conftest /usr/local/bin/conftest
+          rm -f conftest.tar.gz
+
+      - name: Run Conftest OPA policies
+        run: |
+          for dir in $(find infra/terraform -name '*.tf' -not -path '*/.terraform/*' -exec dirname {} + | sort -u); do
+            echo "Evaluating OPA policies in $dir"
+            conftest test --parser hcl2 --combine \
+              --namespace terraform.security.s3 \
+              --namespace terraform.security.iam \
+              --namespace terraform.security.network \
+              --namespace terraform.security.ecs \
+              --namespace terraform.security.database \
+              -p policies/opa \
+              "$dir"/*.tf
+          done

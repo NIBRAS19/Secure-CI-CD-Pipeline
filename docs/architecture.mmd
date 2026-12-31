@@ -1,0 +1,28 @@
+flowchart LR
+    A["1. Git Push / PR (main)"] --> B["2. Secret Scan (Gitleaks Full History)"]
+    A --> C["3. SAST (Semgrep + Custom Rules)"]
+    A --> D["4. SCA & SBOM (Trivy FS + CycloneDX)"]
+    A --> E["5. IaC & Policy (Terraform + Checkov + OPA)"]
+
+    B -->|pass| F["Test & Hardened Docker Build (pytest + multi-stage)"]
+    C -->|pass| F
+    D -->|pass| F
+    E -->|pass| F
+
+    B -->|finding| X1["Merge / Deploy Blocked"]
+    C -->|ERROR| X1
+    D -->|HIGH/CRITICAL CVE| X1
+    E -->|policy failure| X1
+
+    F --> G["6. Container Scan (Trivy Image CRITICAL/HIGH)"]
+    F --> H["7. Staging DAST (OWASP ZAP Baseline vs /health)"]
+
+    G -->|pass| I["8. AWS ECS Deploy (GitHub OIDC -> STS -> ECR -> Fargate)"]
+    H -->|pass| I
+
+    G -->|CVE| X2["Release Blocked"]
+    H -->|High alert| X2
+
+    style X1 fill:#fdecea,stroke:#c0392b,color:#7b1d14
+    style X2 fill:#fdecea,stroke:#c0392b,color:#7b1d14
+    style I fill:#e9f7ef,stroke:#1e8449,color:#145a32

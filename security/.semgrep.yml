@@ -1,0 +1,115 @@
+# Custom Python & FastAPI AppSec rules layered over Semgrep public rulesets
+# (p/security-audit, p/python, p/owasp-top-ten).
+
+rules:
+  - id: python-sql-string-formatting
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL query constructed with string formatting or concatenation inside
+      execute(). Use parameterized queries (? or %s placeholders) with bound
+      parameter tuples instead.
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+      owasp: "A03:2021 - Injection"
+      category: security
+    patterns:
+      - pattern-either:
+          - pattern: $CURSOR.execute(f"...", ...)
+          - pattern: $CURSOR.execute("..." + $ARG, ...)
+          - pattern: $CURSOR.execute("...".format(...), ...)
+          - pattern: $CURSOR.execute("..." % $ARG, ...)
+          - pattern: |
+              $SQL = f"..."
+              ...
+              $CURSOR.execute($SQL, ...)
+          - pattern: |
+              $SQL = "..." + $ARG
+              ...
+              $CURSOR.execute($SQL, ...)
+
+  - id: python-subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: >-
+      subprocess call with shell=True or os.system() enables OS command
+      injection. Eliminate shell invocation or pass static argument lists
+      with shell=False.
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+      owasp: "A03:2021 - Injection"
+      category: security
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+      - pattern: subprocess.check_output(..., shell=True, ...)
+      - pattern: os.system(...)
+
+  - id: python-hardcoded-app-secret
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Hardcoded credential or signing secret detected in Python source. Load
+      secrets exclusively from environment variables or AWS Secrets Manager.
+    metadata:
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+      owasp: "A02:2021 - Cryptographic Failures"
+      category: security
+    patterns:
+      - pattern-either:
+          - pattern: SECRET_KEY = "$VALUE"
+          - pattern: DB_PASSWORD = "$VALUE"
+          - pattern: API_KEY = "$VALUE"
+          - pattern: JWT_SECRET = "$VALUE"
+          - pattern: AWS_SECRET_ACCESS_KEY = "$VALUE"
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: .+
+
+  - id: fastapi-uvicorn-reload-or-debug
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Development reload/debug mode enabled in application entrypoint. Disable
+      reload=True and debug=True in production runtime configurations.
+    metadata:
+      cwe: "CWE-489: Active Debug Code"
+      owasp: "A05:2021 - Security Misconfiguration"
+      category: security
+    pattern-either:
+      - pattern: uvicorn.run(..., reload=True, ...)
+      - pattern: $APP.run(..., debug=True, ...)
+
+  - id: fastapi-wildcard-cors
+    languages: [python]
+    severity: ERROR
+    message: >-
+      CORSMiddleware configured with wildcard allow_origins=["*"]. Restrict
+      CORS origins to an explicit allow-list.
+    metadata:
+      cwe: "CWE-942: Permissive Cross-domain Policy with Untrusted Domains"
+      owasp: "A05:2021 - Security Misconfiguration"
+      category: security
+    pattern: |
+      $APP.add_middleware(
+        CORSMiddleware,
+        ...,
+        allow_origins=["*"],
+        ...
+      )
+
+  - id: python-unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Unsafe deserialization via pickle or unguarded yaml.load() allows
+      arbitrary code execution. Use json.loads() or yaml.safe_load().
+    metadata:
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      owasp: "A08:2021 - Software and Data Integrity Failures"
+      category: security
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: yaml.load($DATA)

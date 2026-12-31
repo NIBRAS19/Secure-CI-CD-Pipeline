@@ -1,0 +1,17 @@
+# INTENTIONALLY UNDER-HARDENED BASELINE — DO NOT BUILD FOR PRODUCTION.
+# Compare against ../../Dockerfile.
+
+FROM python:3.9
+
+WORKDIR /app
+
+ADD app_vulnerable.py .
+COPY requirements_vulnerable.txt .
+RUN pip install -r requirements_vulnerable.txt
+
+# VULN: Runs as root (no USER instruction)
+# VULN: No HEALTHCHECK instruction
+# VULN: Reload/debug mode enabled on runtime command
+EXPOSE 8000
+
+CMD ["uvicorn", "app_vulnerable:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
