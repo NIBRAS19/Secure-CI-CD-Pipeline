@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------------------
 # Stage 1: Builder — install pinned Python dependencies into isolated venv
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim-bookworm AS builder
+FROM python:3.15-slim-bookworm AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -19,7 +19,7 @@ RUN /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
 # ---------------------------------------------------------------------------
 # Stage 2: Minimal non-root runtime image (passes Checkov CKV_DOCKER_*)
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 
 # APP_ENV="production" fails closed on startup unless API_KEY is injected at
 # runtime (via AWS Secrets Manager in ECS or `-e API_KEY=...` in Docker).
